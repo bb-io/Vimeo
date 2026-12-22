@@ -90,33 +90,23 @@ public class LegacyCompatibilityTests
     [TestMethod]
     public void OAuthAuthorizationKeepsTheExistingBridgeCallback()
     {
-        const string clientVariable = "BLACKBIRD_VIMEO_CLIENT_ID";
-        var previousValue = Environment.GetEnvironmentVariable(clientVariable);
-        try
+        var context = new InvocationContext
         {
-            Environment.SetEnvironmentVariable(clientVariable, "fixture-client-id");
-            var context = new InvocationContext
+            UriInfo = new UriInfo
             {
-                UriInfo = new UriInfo
-                {
-                    BridgeServiceUrl = new Uri("https://bridge.example.com/"),
-                    AuthorizationCodeRedirectUri = new Uri("https://blackbird.example.com/oauth/callback")
-                }
-            };
-            var url = new Uri(new OAuthAuthorizeService(context).GetAuthorizationUrl(new() { ["state"] = "fixture-state" }));
-            var query = HttpUtility.ParseQueryString(url.Query);
+                BridgeServiceUrl = new Uri("https://bridge.example.com/"),
+                AuthorizationCodeRedirectUri = new Uri("https://blackbird.example.com/oauth/callback")
+            }
+        };
+        var urlParts = new OAuthAuthorizeService(context).GetAuthorizationUrl(new() { ["state"] = "fixture-state" }).Split('?', 2);
+        var query = HttpUtility.ParseQueryString(urlParts[1]);
 
-            Assert.AreEqual("https://bridge.example.com/oauth", url.GetLeftPart(UriPartial.Path));
-            Assert.AreEqual("https://bridge.example.com/AuthorizationCode", query["redirect_uri"]);
-            Assert.AreEqual("https://blackbird.example.com/oauth/callback", query["actual_redirect_uri"]);
-            Assert.AreEqual("https://api.vimeo.com/oauth/authorize", query["authorization_url"]);
-            Assert.AreEqual("fixture-client-id", query["client_id"]);
-            Assert.AreEqual("fixture-state", query["state"]);
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(clientVariable, previousValue);
-        }
+        Assert.AreEqual("https://bridge.example.com/oauth", urlParts[0]);
+        Assert.AreEqual("https://bridge.example.com/AuthorizationCode", query["redirect_uri"]);
+        Assert.AreEqual("https://blackbird.example.com/oauth/callback", query["actual_redirect_uri"]);
+        Assert.AreEqual("https://api.vimeo.com/oauth/authorize", query["authorization_url"]);
+        Assert.AreEqual(Apps.Vimeo.ApplicationConstants.ClientId, query["client_id"]);
+        Assert.AreEqual("fixture-state", query["state"]);
     }
 
     [TestMethod]

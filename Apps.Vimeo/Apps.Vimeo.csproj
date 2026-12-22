@@ -6,7 +6,7 @@
         <Nullable>enable</Nullable>
         <Product>Vimeo [Beta]</Product>
         <Description>Video hosting, sharing, and services platform </Description>
-        <Version>1.1.0</Version>
+        <Version>1.1.1</Version>
         <EnableDynamicLoading>true</EnableDynamicLoading>
         <AssemblyName>Apps.Vimeo</AssemblyName>
     </PropertyGroup>

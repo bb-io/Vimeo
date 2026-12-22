@@ -1,5 +1,5 @@
+using System.Net;
 using Apps.Vimeo.Api;
-using Apps.Vimeo.Models.Dtos;
 using Blackbird.Applications.Sdk.Common.Authentication;
 using Blackbird.Applications.Sdk.Common.Connections;
 using Blackbird.Applications.Sdk.Common.Exceptions;
@@ -16,18 +16,22 @@ public class ConnectionValidator : IConnectionValidator
         try
         {
             using var client = new VimeoClient(authenticationCredentialsProviders);
-            await client.Read<AccountDto>(new RestRequest("me").AddQueryParameter("fields", "uri"), cancellationToken);
-            return new() { IsValid = true, Message = "Connected to Vimeo." };
+            var request = new RestRequest("me").AddQueryParameter("fields", "uri");
+            var response = await client.ExecuteAsync(request, cancellationToken);
+            return ToValidationResponse(response.StatusCode);
         }
-        catch (Exception exception)
+        catch (PluginMisconfigurationException exception)
         {
-            return new()
-            {
-                IsValid = false,
-                Message = exception is PluginMisconfigurationException or PluginApplicationException
-                    ? exception.Message
-                    : "Could not validate the Vimeo connection. Check your Vimeo account access and try again."
-            };
+            return new() { IsValid = false, Message = exception.Message };
         }
     }
+
+    internal static ConnectionValidationResponse ToValidationResponse(HttpStatusCode status) =>
+        status == HttpStatusCode.Unauthorized
+            ? new()
+            {
+                IsValid = false,
+                Message = "Vimeo rejected the access token. Reconnect with OAuth or replace the personal access token."
+            }
+            : new() { IsValid = true };
 }
